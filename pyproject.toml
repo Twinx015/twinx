@@ -1,0 +1,18 @@
+[project]
+name = "twinx"
+version = "0.1.0"
+description = "twinx"
+readme = "README.md"
+authors = [{ name = "Twinx015   " }]
+requires-python = ">=3.12"
+dependencies = ["flask"]
+
+[project.scripts]
+twinx = "twinx:run"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
