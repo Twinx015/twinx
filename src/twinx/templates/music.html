@@ -1,0 +1,239 @@
+{% extends "base.html" %} {% block styles %}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600;700&display=swap"
+/>
+<link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/music.css') }}"
+/>
+{% endblock %} {% block body_class %}music{% endblock %} {% block page_title
+%}Music{% endblock %} {% block content %}
+<div class="music-page">
+    <header class="hero">
+        <div class="hero-text">
+            <h1>Music</h1>
+            <p class="lede">
+                Everything you've had on repeat, live from the twinx music API.
+            </p>
+            {% if music and music.updatedAt %}
+            <p class="updated">
+                Updated
+                <time datetime="{{ music.updatedAt }}"
+                    >{{ music.updatedAt[:16] | replace('T', ' ') }} UTC</time
+                >
+            </p>
+            {% endif %}
+        </div>
+
+        {% if not error and music and music.top_song %}
+        <figure
+            class="record"
+            role="img"
+            aria-label="Most played song: {{ music.top_song.name }}, {{ music.top_song.plays }} plays"
+        >
+            <span class="record-sun"></span>
+            <div class="disc">
+                <span class="vinyl"></span>
+                <div class="record-label">
+                    <span class="record-kicker">Most played</span>
+                    <span class="record-hole"></span>
+                    <span class="record-info">
+                        <span class="record-name"
+                            >{{ music.top_song.name }}</span
+                        >
+                        <span class="record-plays"
+                            >{{ music.top_song.plays }} plays</span
+                        >
+                    </span>
+                </div>
+            </div>
+        </figure>
+        {% endif %}
+    </header>
+
+    {% if error %}
+    <section class="error-card" role="alert">
+        <h2>Couldn't load music</h2>
+        <p>{{ error }}</p>
+        <p class="error-hint">
+            Start the music API on <code>localhost:5000</code>, then refresh
+            this page.
+        </p>
+    </section>
+    {% else %}
+
+    <section class="stats" aria-label="Listening totals">
+        <article class="tile tile-today">
+            <span class="tile-label">Today</span>
+            <strong class="tile-value">{{ music.hours.today }}</strong>
+            <span class="tile-sub">{{ music.played_today }} songs played</span>
+        </article>
+
+        <article class="tile tile-week">
+            <span class="tile-label">This week</span>
+            <strong class="tile-value">{{ music.hours.this_week }}</strong>
+            <span
+                class="meter"
+                role="img"
+                aria-label="{{ music.this_week.percent_of_last_week }} percent of last week"
+            >
+                <span
+                    style="width: {{ [music.this_week.percent_of_last_week, 100] | min }}%"
+                ></span>
+            </span>
+            <span class="tile-sub">
+                {{ music.this_week.plays }} plays, {{
+                music.this_week.percent_of_last_week }}% of last week's {{
+                music.this_week.last_week_plays }}
+            </span>
+        </article>
+
+        <article class="tile tile-all">
+            <span class="tile-label">All time</span>
+            <strong class="tile-value">{{ music.hours.all_time }}</strong>
+            <span class="tile-sub"
+                >{{ '{:,}'.format(music.plays.combined) }} plays</span
+            >
+        </article>
+
+        <article class="tile tile-library">
+            <span class="tile-label">Library</span>
+            <strong class="tile-value"
+                >{{ '{:,}'.format(music.unique_songs) }}</strong
+            >
+            <span class="tile-sub">unique songs</span>
+        </article>
+    </section>
+
+    <div class="columns">
+        <section class="panel panel-tracks">
+            <div class="panel-head">
+                <h2>Top songs</h2>
+                <span class="panel-note">All time</span>
+            </div>
+
+            {% if music.top_songs %} {% set peak_minutes = (music.top_songs |
+            map(attribute='minutes') | max) or 1 %}
+            <ol class="tracklist">
+                {% for song in music.top_songs %}
+                <li class="song{% if song.rank == 1 %} is-first{% endif %}">
+                    <span class="song-rank">{{ song.rank }}</span>
+                    <span class="song-main">
+                        <span class="song-title">{{ song.title }}</span>
+                        <span class="song-plays">{{ song.plays }} plays</span>
+                    </span>
+                    <span class="song-time">{{ song.time }}</span>
+                    <span class="song-bar" aria-hidden="true">
+                        <span
+                            style="width: {{ (song.minutes / peak_minutes * 100) | round(1) }}%"
+                        ></span>
+                    </span>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p class="empty">
+                No songs tracked yet. Play something and it will show up here.
+            </p>
+            {% endif %}
+        </section>
+
+        <section class="panel panel-week">
+            <div class="panel-head">
+                <h2>Last 7 days</h2>
+                <span class="panel-note">Minutes listened</span>
+            </div>
+
+            {% if music.last_7_days %} {% set peak = ([1] + (music.last_7_days |
+            map(attribute='online') | list) + (music.last_7_days |
+            map(attribute='offline') | list)) | max %}
+            <div
+                class="chart"
+                role="img"
+                aria-label="Listening minutes over the last seven days"
+            >
+                {% for day in music.last_7_days %} {% set total = day.online +
+                day.offline %}
+                <div
+                    class="chart-day{% if day.day == 'today' %} is-today{% endif %}"
+                >
+                    <div class="chart-bars">
+                        <span
+                            class="bar bar-online{% if day.online == 0 %} is-empty{% endif %}"
+                            style="height: {{ (day.online / peak * 100) | round(1) }}%"
+                            title="{{ day.online }} online minutes"
+                        ></span>
+                        <span
+                            class="bar bar-offline{% if day.offline == 0 %} is-empty{% endif %}"
+                            style="height: {{ (day.offline / peak * 100) | round(1) }}%"
+                            title="{{ day.offline }} offline minutes"
+                        ></span>
+                    </div>
+                    <span class="chart-label"
+                        >{% if day.day == 'today' %}Today{% else %}{{
+                        day.day[1:] }} ago{% endif %}</span
+                    >
+                    <span class="chart-total"
+                        >{% if total %}{{ total }}m{% else %}none{% endif
+                        %}</span
+                    >
+                </div>
+                {% endfor %}
+            </div>
+            <div class="legend">
+                <span><i class="swatch swatch-online"></i>Online</span>
+                <span><i class="swatch swatch-offline"></i>Offline</span>
+            </div>
+            {% else %}
+            <p class="empty">No listening in the last 7 days.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    {% set plays_total = music.plays.combined or 1 %} {% set online_pct =
+    (music.plays.online / plays_total * 100) | round(1) %} {% set offline_pct =
+    (100 - online_pct) | round(1) %}
+
+    <section class="highlights" aria-label="Highlights">
+        <div class="highlight">
+            <span class="tile-label">Top artist</span>
+            <strong class="highlight-value">{{ music.top_artist.name }}</strong>
+            <span class="tile-sub">{{ music.top_artist.plays }} plays</span>
+        </div>
+
+        <div class="highlight">
+            <span class="tile-label">Top song</span>
+            <strong class="highlight-value">{{ music.top_song.name }}</strong>
+            <span class="tile-sub">{{ music.top_song.plays }} plays</span>
+        </div>
+
+        <div class="highlight">
+            <span class="tile-label">Where you listen</span>
+            <strong class="highlight-value">{{ online_pct }}% online</strong>
+            <span
+                class="split"
+                role="img"
+                aria-label="{{ music.plays.online }} online plays, {{ music.plays.offline }} offline plays"
+            >
+                <span
+                    class="split-online"
+                    style="width: {{ online_pct }}%"
+                ></span>
+                <span
+                    class="split-offline"
+                    style="width: {{ offline_pct }}%"
+                ></span>
+            </span>
+            <span class="tile-sub"
+                >{{ '{:,}'.format(music.plays.online) }} online, {{
+                '{:,}'.format(music.plays.offline) }} offline</span
+            >
+        </div>
+    </section>
+
+    {% endif %}
+</div>
+{% endblock %}

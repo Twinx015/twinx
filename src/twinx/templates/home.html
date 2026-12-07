@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block styles %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+{% endblock %}
+
+{% block body_class %}home{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Personal dashboard</p>
+    <h1>Everything Twinx,<br><span class="accent">in one place.</span></h1>
+    <p class="lede">
+      A quiet corner of the web for the things I build, listen to, and keep track of.
+    </p>
+    <div class="hero-actions">
+      <a class="button button-primary" href="{{ url_for('main.music') }}">Open music stats</a>
+      <a class="button button-ghost" href="/api/health">API health</a>
+    </div>
+  </section>
+
+  <section class="feature-grid" aria-label="Sections">
+    <a class="feature-card" href="{{ url_for('main.music') }}">
+      <span class="feature-icon" aria-hidden="true">♪</span>
+      <h2>Music</h2>
+      <p>Listening hours, top songs, and the last seven days — pulled live from the music API.</p>
+      <span class="feature-link">View stats <span aria-hidden="true">→</span></span>
+    </a>
+
+    <a class="feature-card" href="/api/health">
+      <span class="feature-icon" aria-hidden="true">{ }</span>
+      <h2>Status</h2>
+      <p>A tiny health endpoint to confirm the app is up and answering requests.</p>
+      <span class="feature-link">Check health <span aria-hidden="true">→</span></span>
+    </a>
+
+    <article class="feature-card feature-card-muted">
+      <span class="feature-icon" aria-hidden="true">+</span>
+      <h2>More soon</h2>
+      <p>This page is a starting point. New rooms will show up here as they're built.</p>
+      <span class="feature-link">Stay tuned</span>
+    </article>
+  </section>
+{% endblock %}
